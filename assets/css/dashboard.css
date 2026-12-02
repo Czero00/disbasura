@@ -36,6 +36,7 @@
   scrollbar-width: none;
   transition: width .32s cubic-bezier(.22,1,.36,1), flex-basis .32s cubic-bezier(.22,1,.36,1), padding .32s ease, opacity .2s ease, border-color .32s ease;
 }
+.leader-sidebar { width: 260px; min-width: 260px; flex: 0 0 260px; }
 .sidebar::-webkit-scrollbar { display: none; }
 
 .sidebar-brand {
@@ -104,6 +105,20 @@
   gap: .75rem;
   margin-bottom: 1rem;
 }
+.leader-sidebar .sidebar-footer { display: flex; flex-direction: column; gap: .8rem; padding: 1rem 1.1rem; }
+.leader-sidebar .sidebar-user { order: 0; min-width: 0; margin-bottom: 0; }
+.leader-sidebar .sidebar-user-info { min-width: 0; overflow: hidden; }
+.leader-sidebar .sidebar-user-info strong,
+.leader-sidebar .sidebar-user-info span { overflow: hidden; text-overflow: ellipsis; }
+.leader-sidebar .sidebar-user .avatar { width: 42px; height: 42px; font-size: .78rem; }
+.leader-sidebar .signout-btn {
+  order: 1;
+  min-height: 44px;
+  border-color: rgba(255,130,118,.45);
+  color: #ff9f96;
+  background: rgba(192,57,43,.12);
+}
+.leader-sidebar .signout-btn:hover { background: rgba(192,57,43,.22); color: #fff; }
 .avatar {
   width: 36px;
   height: 36px;
@@ -450,6 +465,7 @@
   opacity: 0;
   pointer-events: none;
 }
+.sidebar-collapsed .leader-sidebar { min-width: 0 !important; }
 .res-sidebar { transition: width .32s cubic-bezier(.22,1,.36,1), flex-basis .32s cubic-bezier(.22,1,.36,1), opacity .2s ease, border-color .32s ease; }
 .sidebar-collapsed .res-sidebar {
   display: none !important;
@@ -465,7 +481,7 @@
 /* One-click hide/show control used by every dashboard with a side panel. */
 .sidebar-layout-toggle {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; flex: 0 0 32px; padding:4px;
+  width: 42px; height: 42px; flex: 0 0 42px; padding: 8px;
   border: 1px solid var(--border, #dce8e1); border-radius: 10px;
   background: var(--bg-card, #fff); color: var(--text-dark, #1a2e22);
   cursor: pointer; box-shadow: 0 2px 7px rgba(15,40,25,.08);
@@ -475,10 +491,42 @@
 .sidebar-layout-toggle:hover, .mob-toggle:hover, .res-ham-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(15,40,25,.17); }
 .sidebar-layout-toggle:active, .mob-toggle:active, .res-ham-btn:active { transform: scale(.94); }
 .sidebar-layout-toggle:focus-visible, .mob-toggle:focus-visible, .res-ham-btn:focus-visible { outline: 3px solid rgba(45,134,83,.35); outline-offset: 2px; }
-.sidebar-layout-toggle svg { width: 20px; height: 20px; }
+.sidebar-layout-toggle svg { display: block; width: 24px; height: 24px; }
 .sidebar-brand .sidebar-layout-toggle { margin-left:auto; box-shadow:none; }
 .sidebar-layout-tools { display:flex; align-items:center; min-height:40px; margin-bottom:.75rem; }
 .sidebar-layout-tools:empty { display:none; }
+
+/* Give leader users a drawer on tablet portrait screens too. */
+@media (min-width: 769px) and (max-width: 900px) {
+  .leader-sidebar {
+    position: fixed !important;
+    left: -280px;
+    top: 0;
+    width: 280px;
+    min-width: 280px;
+    flex: 0 0 280px;
+    height: 100vh !important;
+    z-index: 999;
+    overflow-y: auto;
+    transition: left .3s cubic-bezier(.4,0,.2,1);
+  }
+  .leader-sidebar.open { left: 0 !important; box-shadow: 6px 0 32px rgba(0,0,0,.4); }
+  .sidebar-collapsed .leader-sidebar.open { width: 280px !important; min-width: 280px !important; flex: 0 0 280px !important; opacity: 1; pointer-events: auto; }
+  .leader-sidebar .sidebar-nav { min-height: 0; }
+  .leader-sidebar .sidebar-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: auto;
+    background: linear-gradient(180deg, #0d2b1e 0%, #0a2419 100%);
+  }
+  .leader-sidebar .signout-btn {
+    margin-bottom: 0;
+  }
+  .main { width: 100% !important; }
+  .topbar { flex-wrap: wrap; }
+  .leader-profile-grid { grid-template-columns: 1fr !important; }
+}
 
 
 /* Tooltip on hover when collapsed */
@@ -926,6 +974,8 @@
     top: 0;
     height: 100vh !important;
     width: 270px;
+    min-width: 270px;
+    flex: 0 0 270px;
     z-index: 999;
     transition: left .3s cubic-bezier(.4,0,.2,1);
     box-shadow: none;
@@ -935,6 +985,36 @@
     left: 0 !important;
     box-shadow: 6px 0 32px rgba(0,0,0,.45);
   }
+  .sidebar-collapsed .leader-sidebar.open { width: 270px !important; min-width: 270px !important; flex: 0 0 270px !important; opacity: 1; pointer-events: auto; }
+
+  /* Keep the sitio leader's account actions visible while the menu scrolls. */
+  .leader-sidebar .sidebar-nav {
+    min-height: 0;
+  }
+  .leader-sidebar .sidebar-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: auto;
+    background: linear-gradient(180deg, #0d2b1e 0%, #0a2419 100%);
+    padding-top: .8rem;
+    padding-bottom: max(.8rem, env(safe-area-inset-bottom));
+  }
+  .leader-sidebar .signout-btn { order: 0; }
+  .leader-sidebar .sidebar-user { order: 1; }
+  .leader-sidebar .signout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 44px;
+    margin-bottom: .8rem;
+    border-color: rgba(255,130,118,.45);
+    color: #ff9f96;
+    background: rgba(192,57,43,.12);
+    text-decoration: none;
+  }
+  .leader-profile-grid { grid-template-columns: 1fr !important; }
 
   /* Resident sidebar: slide from left */
   .res-sidebar {
@@ -1028,4 +1108,12 @@
   .stat-card { padding: 1rem; }
   .page-content { padding: .8rem !important; }
   .topbar { padding: .6rem .8rem !important; }
+}
+
+/* Keep a clear separation between the leader sign-out action and profile. */
+.leader-sidebar .sidebar-footer > .signout-btn {
+  margin-bottom: 0;
+}
+.leader-sidebar .sidebar-footer > .sidebar-user {
+  margin-top: 1rem;
 }

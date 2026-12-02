@@ -11,7 +11,7 @@ $sitio = $_SESSION['sitio'] ?? '';
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png"><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>DisBasura</title>
 <link rel="stylesheet" href="/disbasura/assets/css/base.css"/>
-<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css"/>
+<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/../assets/css/dashboard.css') ?>"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
   @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}

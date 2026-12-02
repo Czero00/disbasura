@@ -1,12 +1,8 @@
 <?php
 // DisBasura — Simple session, NO timeout, NO expiry
 //
-// Each role area gets its OWN session cookie (admin / collector /
-// resident-leader) instead of all three sharing one PHPSESSID.
-// Without this, opening admin + collector + resident in different
-// tabs of the same browser merges them into a single session, and
-// logging out of one role wipes the others too (session_destroy()
-// in logout.php clears everything, not just that role's keys).
+// Each role area gets its own session cookie so accounts can stay signed
+// in independently in different tabs of the same browser.
 if (session_status() === PHP_SESSION_NONE) {
     $path = $_SERVER['SCRIPT_NAME'] ?? '';
     $role = $_GET['role'] ?? ''; // used by logout.php, which sits outside /admin//collector/
@@ -14,8 +10,12 @@ if (session_status() === PHP_SESSION_NONE) {
         session_name('disbasura_admin');
     } elseif (strpos($path, '/collector/') !== false || $role === 'collector') {
         session_name('disbasura_collector');
+    } elseif (strpos($path, '/leader/') !== false || $role === 'leader') {
+        session_name('disbasura_leader');
+    } elseif (strpos($path, '/resident/') !== false || $role === 'resident') {
+        session_name('disbasura_resident');
     } else {
-        session_name('disbasura_resident'); // resident + sitio leader
+        session_name('disbasura_resident'); // public pages and resident registration
     }
     session_start();
 }

@@ -83,7 +83,8 @@ if (isset($_GET['err'])) $error   = htmlspecialchars($_GET['err']);
 
 $sitio     = $_SESSION['sitio'] ?? '';
 $full_name = htmlspecialchars($_SESSION['full_name']);
-$initial   = strtoupper(substr($_SESSION['full_name'], 0, 1));
+$nameParts = preg_split('/\s+/', trim((string)$_SESSION['full_name']));
+$initial   = strtoupper(substr($nameParts[0] ?? 'U', 0, 1) . (count($nameParts) > 1 ? substr(end($nameParts), 0, 1) : ''));
 $photoName = !empty($user['profile_photo']) ? basename($user['profile_photo']) : '';
 $photoPath = $photoName !== '' ? __DIR__ . '/../uploads/' . $photoName : '';
 $photo     = $photoName !== '' && is_file($photoPath)
@@ -95,7 +96,7 @@ $photo     = $photoName !== '' && is_file($photoPath)
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png"><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>DisBasura</title>
 <link rel="stylesheet" href="/disbasura/assets/css/base.css"/>
-<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css"/>
+<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/../assets/css/dashboard.css') ?>"/>
 <link rel="stylesheet" href="/disbasura/assets/css/leader-preferences.css"/>
 <style>
   .field{margin-bottom:1rem}
@@ -109,7 +110,7 @@ $photo     = $photoName !== '' && is_file($photoPath)
 <body>
 <?php require __DIR__ . '/../includes/leader_preferences_controls.php'; ?>
 <div class="app active" id="appRoot">
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar leader-sidebar" id="sidebar">
     <div class="sidebar-brand">
       <img class="panel-brand-logo" width="40" height="40" src="/disbasura/assets/images/disbasura-logo.png" alt="DisBasura logo">
       <div class="sidebar-brand-text"><h2>DisBasura</h2><span>Sitio Leader</span></div>
@@ -123,13 +124,13 @@ $photo     = $photoName !== '' && is_file($photoPath)
       <a class="nav-item active" href="/disbasura/leader/profile.php" data-tip="My Profile"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="nav-label"><?= e($leaderT['leader_my_profile']) ?></span></a>
     </nav>
     <div class="sidebar-footer">
+      <a href="/disbasura/logout.php?role=leader" class="signout-btn"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-label">Sign Out</span></a>
       <div class="sidebar-user">
         <div class="avatar" style="<?= $photo ? '' : 'background:var(--orange)' ?>">
           <?php if ($photo): ?><img src="<?= $photo ?>" style="width:100%;height:100%;border-radius:50%;object-fit:cover"/><?php else: ?><?= $initial ?><?php endif; ?>
         </div>
         <div class="sidebar-user-info"><strong><?= $full_name ?></strong><span><?= htmlspecialchars($sitio) ?></span></div>
       </div>
-      <a href="/disbasura/logout.php?role=resident" class="signout-btn"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-label">Sign Out</span></a>
     </div>
   </aside>
   <main class="main">
@@ -142,7 +143,7 @@ $photo     = $photoName !== '' && is_file($photoPath)
       <?php if ($error):   ?><div class="alert-error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
       <?php if ($success): ?><div class="alert-success">✅ <?= htmlspecialchars($success) ?></div><?php endif; ?>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;max-width:800px">
+      <div class="leader-profile-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;max-width:800px">
         <div class="panel" style="grid-column:1/-1;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap">
           <?php if ($photo): ?>
             <img src="<?= $photo ?>" alt="Photo" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #1e6b3c"/>

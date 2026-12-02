@@ -85,6 +85,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notify_collector($db, $col_id, "You have been assigned a new pickup request from {$req['sitio']} — {$req['waste_type']}.", 'New pickup request assigned');
             log_activity($_SESSION['admin_id'],'Assigned Collector','Request #'.$rid.' → '.$col['full_name'].' ('.$dispatchNote.')');
         }
+    } elseif (isset($_POST['edit_assignment'])) {
+        $col_id = (int)($_POST['collector_id'] ?? 0);
+        $reqStmt = $db->prepare("SELECT r.*, c.full_name AS old_collector_name FROM requests r LEFT JOIN collectors c ON c.id=r.collector_id WHERE r.id=? AND r.status='assigned' LIMIT 1");
+        $reqStmt->execute([$rid]);
+        $req = $reqStmt->fetch();
+        $collectorStmt = $db->prepare('SELECT id, full_name FROM collectors WHERE id=? LIMIT 1');
+        $collectorStmt->execute([$col_id]);
+        $newCollector = $collectorStmt->fetch();
+
+        if (!$req) {
+            $_SESSION['request_error'] = 'Only assigned pickup requests can have their collector changed.';
+        } elseif (!$newCollector) {
+            $_SESSION['request_error'] = 'Choose a valid collector.';
+        } elseif ((int)$req['collector_id'] === $col_id) {
+            $_SESSION['request_error'] = 'This collector is already assigned to the request.';
+        } else {
+            $update = $db->prepare("UPDATE requests SET collector_id=? WHERE id=? AND status='assigned'");
+            $update->execute([$col_id, $rid]);
+            if ($update->rowCount() > 0) {
+                if (!empty($req['collector_id'])) {
+                    notify_collector($db, (int)$req['collector_id'], "Pickup request #{$rid} in {$req['sitio']} has been reassigned to another collector.", 'Pickup request reassigned');
+                }
+                notify_collector($db, $col_id, "You have been assigned pickup request #{$rid} in {$req['sitio']} — {$req['waste_type']}.", 'Pickup request assigned');
+                notify_user($db, (int)$req['resident_id'], "The collector for your pickup request has been changed to {$newCollector['full_name']}.");
+                log_activity($_SESSION['admin_id'], 'Changed Request Collector', 'Request #'.$rid.' — '.($req['old_collector_name'] ?: 'Unassigned').' → '.$newCollector['full_name']);
+            } else {
+                $_SESSION['request_error'] = 'The collector assignment was not changed. Refresh and try again.';
+            }
+        }
     } elseif (isset($_POST['complete'])) {
         $req = $db->query("SELECT * FROM requests WHERE id=$rid")->fetch();
         $db->prepare("UPDATE requests SET status='completed',completed_at=COALESCE(completed_at,NOW()) WHERE id=?")->execute([$rid]);
@@ -184,6 +213,20 @@ render_admin_header('requests',$unread,'Requests — DisBasura Admin');
     <span style="font-size:.78rem;color:#916300;font-weight:700">Collector assignment unlocks after the Sitio Leader verifies payment.</span>
     <?php endif; ?>
     <?php if($r['status']==='assigned'): ?>
+    <details style="display:inline-block">
+      <summary style="display:inline-block;list-style:none;cursor:pointer;font-size:.8rem;padding:.4rem .9rem;background:#eef4ff;color:#315fa8;border:1px solid #c9d8f3;border-radius:8px;font-weight:600">Edit Collector</summary>
+      <form method="POST" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.5rem;padding:.65rem;background:#f7f9ff;border:1px solid #dbe5f7;border-radius:8px">
+        <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+        <label for="collector-<?= (int)$r['id'] ?>" style="font-size:.78rem;font-weight:600">Reassign to</label>
+        <select id="collector-<?= (int)$r['id'] ?>" name="collector_id" required style="font-size:.8rem;border:1.5px solid var(--border);border-radius:8px;padding:.4rem .6rem">
+          <option value="">Choose collector…</option>
+          <?php foreach($collectors as $c): ?>
+          <option value="<?= (int)$c['id'] ?>" <?= (int)$r['collector_id']===(int)$c['id']?'selected':'' ?>><?= htmlspecialchars($c['full_name']) ?> (<?= htmlspecialchars($c['status']) ?>)</option>
+          <?php endforeach; ?>
+        </select>
+        <button type="submit" name="edit_assignment" class="btn-approve" style="font-size:.8rem;padding:.4rem .9rem">Save Change</button>
+      </form>
+    </details>
     <form method="POST" style="display:inline" onsubmit="return confirm('Mark this request as completed?')">
       <input type="hidden" name="id" value="<?= $r['id'] ?>">
       <button type="submit" name="complete" style="font-size:.8rem;padding:.4rem .9rem;background:#1e6b3c;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600">✅ Mark Complete</button>

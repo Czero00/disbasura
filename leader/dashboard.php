@@ -25,7 +25,7 @@ $pending_count = $db->prepare("SELECT COUNT(*) FROM requests WHERE sitio=? AND s
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png"><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>DisBasura</title>
 <link rel="stylesheet" href="/disbasura/assets/css/base.css"/>
-<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css"/>
+<link rel="stylesheet" href="/disbasura/assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/../assets/css/dashboard.css') ?>"/>
 <link rel="stylesheet" href="/disbasura/assets/css/leader-preferences.css"/>
 </head>
 <body>
@@ -33,10 +33,11 @@ $pending_count = $db->prepare("SELECT COUNT(*) FROM requests WHERE sitio=? AND s
 <?php
 // Inline leader sidebar
 $full_name = htmlspecialchars($_SESSION['full_name']);
-$initial   = strtoupper(substr($_SESSION['full_name'],0,1));
+$nameParts = preg_split('/\s+/', trim((string)$_SESSION['full_name']));
+$initial   = strtoupper(substr($nameParts[0] ?? 'U', 0, 1) . (count($nameParts) > 1 ? substr(end($nameParts), 0, 1) : ''));
 ?>
 <div class="app active" id="appRoot">
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar leader-sidebar" id="sidebar">
     <div class="sidebar-brand">
       <img class="panel-brand-logo" width="40" height="40" src="/disbasura/assets/images/disbasura-logo.png" alt="DisBasura logo">
       <div class="sidebar-brand-text"><h2>DisBasura</h2><span>Sitio Leader</span></div>
@@ -52,13 +53,13 @@ $initial   = strtoupper(substr($_SESSION['full_name'],0,1));
       <a class="nav-item" href="/disbasura/leader/profile.php" data-tip="My Profile"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="nav-label"><?= e($leaderT['leader_my_profile']) ?></span></a>
     </nav>
     <div class="sidebar-footer">
+      <a href="/disbasura/logout.php?role=leader" class="signout-btn"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-label">Sign Out</span></a>
       <div class="sidebar-user">
         <div class="avatar" style="<?= $leaderPhotoUrl ? '' : 'background:var(--orange)' ?>">
           <?php if ($leaderPhotoUrl): ?><img src="<?= htmlspecialchars($leaderPhotoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Profile photo" style="width:100%;height:100%;border-radius:50%;object-fit:cover"/><?php else: ?><?= $initial ?><?php endif; ?>
         </div>
         <div class="sidebar-user-info"><strong><?= $full_name ?></strong><span><?= htmlspecialchars($sitio) ?></span></div>
       </div>
-      <a href="/disbasura/logout.php?role=resident" class="signout-btn"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="nav-label">Sign Out</span></a>
     </div>
   </aside>
   <main class="main">
@@ -69,10 +70,10 @@ $initial   = strtoupper(substr($_SESSION['full_name'],0,1));
     <div class="page-content active">
       <div class="page-header"><h1><?= e($leaderT['leader_dashboard_title']) ?></h1><p><?= htmlspecialchars($sitio) ?> — <?= e($leaderT['leader_manage_community']) ?></p></div>
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-icon green"></div><div><div class="stat-val"><?= count($residents) ?></div><div class="stat-label"><?= e($leaderT['leader_residents']) ?></div></div></div>
-        <div class="stat-card"><div class="stat-icon orange"></div><div><div class="stat-val"><?= $pending_count ?></div><div class="stat-label"><?= e($leaderT['leader_pending_requests']) ?></div></div></div>
-        <div class="stat-card"><div class="stat-icon blue"></div><div><div class="stat-val"><?= count($schedules) ?></div><div class="stat-label"><?= e($leaderT['leader_upcoming_schedules']) ?></div></div></div>
-        <div class="stat-card"><div class="stat-icon teal"></div><div><div class="stat-val"><?= count($sitio_requests) ?></div><div class="stat-label"><?= e($leaderT['leader_total_requests']) ?></div></div></div>
+        <div class="stat-card"><div class="stat-icon green"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></div><div><div class="stat-val"><?= count($residents) ?></div><div class="stat-label"><?= e($leaderT['leader_residents']) ?></div></div></div>
+        <div class="stat-card"><div class="stat-icon orange"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><div class="stat-val"><?= $pending_count ?></div><div class="stat-label"><?= e($leaderT['leader_pending_requests']) ?></div></div></div>
+        <div class="stat-card"><div class="stat-icon blue"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div><div><div class="stat-val"><?= count($schedules) ?></div><div class="stat-label"><?= e($leaderT['leader_upcoming_schedules']) ?></div></div></div>
+        <div class="stat-card"><div class="stat-icon teal"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></div><div><div class="stat-val"><?= count($sitio_requests) ?></div><div class="stat-label"><?= e($leaderT['leader_total_requests']) ?></div></div></div>
       </div>
       <div class="two-col">
         <div class="panel">

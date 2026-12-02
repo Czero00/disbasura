@@ -41,10 +41,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (count($matches) === 1) {
         $type = $matches[0]['type'];
         $account = $matches[0]['account'];
-        if ($type !== 'resident') {
-            // Auth areas use separate session cookies; switch to that account's session.
+        $sessionRole = $type === 'resident' ? ($account['role'] ?? 'resident') : $type;
+        $sessionNames = [
+            'admin' => 'disbasura_admin',
+            'collector' => 'disbasura_collector',
+            'leader' => 'disbasura_leader',
+            'resident' => 'disbasura_resident',
+        ];
+        $targetSessionName = $sessionNames[$sessionRole] ?? 'disbasura_resident';
+        if (session_name() !== $targetSessionName) {
+            // Switch away from the public/resident session before authenticating
+            // into the independently named role session.
             session_write_close();
-            session_name($type === 'admin' ? 'disbasura_admin' : 'disbasura_collector');
+            session_name($targetSessionName);
             session_start();
         }
         session_regenerate_id(true);
