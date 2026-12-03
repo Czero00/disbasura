@@ -10,6 +10,16 @@ require_once __DIR__ . '/../config/db.php';
 $path = $_SERVER['SCRIPT_NAME'] ?? '';
 $expectedRole = strpos($path, '/leader/') !== false ? 'leader' : 'resident';
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== $expectedRole) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: /disbasura/login.php');
+    exit;
+}
+$userCheck = get_db()->prepare('SELECT 1 FROM users WHERE id=? AND role=? LIMIT 1');
+$userCheck->execute([(int)$_SESSION['user_id'], $expectedRole]);
+if (!$userCheck->fetchColumn()) {
+    $_SESSION = [];
+    session_destroy();
     header('Location: /disbasura/login.php');
     exit;
 }

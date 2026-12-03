@@ -5,6 +5,11 @@ require_once __DIR__ . '/../includes/contact_validation.php';
 require_once __DIR__ . '/../includes/mailer.php';
 
 $db = get_db();
+// Send old setup-completion links straight to the public landing page.
+if (($_GET['setup'] ?? '') === 'complete') {
+    header('Location: /disbasura/index.php');
+    exit;
+}
 try { $db->exec("ALTER TABLE administrators ADD COLUMN IF NOT EXISTS phone VARCHAR(50) NULL"); } catch(Exception $e){}
 $adminSessionId = (int)($_SESSION['admin_id'] ?? 0);
 if ($adminSessionId > 0 && ($_SESSION['admin_role'] ?? '') === 'admin') {
@@ -66,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 ->execute([$pending['full_name'], $pending['username'], $pending['email'], $pending['phone'], $pending['password_hash']]);
                             unset($_SESSION['admin_setup_pending']);
                             $_SESSION['admin_setup_csrf'] = bin2hex(random_bytes(32));
-                            header('Location: /disbasura/admin/login.php?setup=complete');
+                            header('Location: /disbasura/index.php');
                             exit;
                         }
                     }
@@ -133,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="<?= $no_admin ? 'admin-setup-page' : '' ?>">
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png">
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>DisBasura</title>
@@ -142,14 +147,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <style>
     /* Small motion cues make the admin setup and sign-in panel easier to follow. */
     .auth-card { animation: adminCardIn .55s cubic-bezier(.2,.8,.2,1) both; transition: transform .22s ease, box-shadow .22s ease; }
-    .auth-card:hover { transform: translateY(-3px); box-shadow: 0 26px 70px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.3); }
+    .auth-card:hover { transform: translateY(-2px); }
     .auth-card .field input { transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
     .auth-card .field input:focus { border-color: rgba(28,150,86,.8); box-shadow: 0 0 0 3px rgba(28,150,86,.15); }
+    .admin-setup-page, .admin-setup-page body { min-height:100%; height:auto; overflow:auto; }
+    .admin-setup-page .auth-bg { min-height:100vh; height:auto; padding:48px 30px; overflow:hidden; align-items:center; background:radial-gradient(ellipse at 82% 40%,rgba(72,201,128,.12),transparent 36%),linear-gradient(125deg,#fff 0%,#fbfefc 48%,#f0faf4 100%); }
+    .admin-setup-page .auth-bg:after { content:"";position:absolute;z-index:0;left:-5%;right:-5%;bottom:-26%;height:42%;border-radius:50% 50% 0 0/34% 34% 0 0;background:linear-gradient(110deg,#e1f5e8 0%,#c9efd7 52%,#e9f8ed 100%);transform:rotate(-2deg);pointer-events:none; }
+    .admin-setup-page .auth-blob, .admin-setup-page .auth-bg-svg { display:none; }
+    .admin-setup-page .auth-card-wrap { width:min(1220px,100%);max-width:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,500px);align-items:center;gap:clamp(38px,7vw,100px); }
+    .setup-intro { position:relative;z-index:1;max-width:620px;color:#173d30; }
+    .setup-intro .setup-kicker { display:inline-flex;align-items:center;gap:9px;margin-bottom:22px;padding:9px 14px;border:1px solid #d7eee0;border-radius:999px;background:rgba(240,250,244,.9);color:#187c56;font-size:11px;font-weight:800;letter-spacing:1.05px;text-transform:uppercase; }
+    .setup-intro .setup-kicker:before { content:"";width:8px;height:8px;border-radius:50%;background:#16b87e;box-shadow:0 0 0 4px rgba(22,184,126,.12); }
+    .setup-intro h2 { margin:0 0 18px;color:#173d30;font-size:clamp(38px,5vw,64px);line-height:1.08;letter-spacing:-2.8px;font-weight:800; }
+    .setup-intro h2 span { display:block;background:linear-gradient(95deg,#168b5d,#05aa72 60%,#39bd84);background-clip:text;-webkit-background-clip:text;color:transparent; }
+    .setup-intro p { max-width:560px;color:#557466;font-size:17px;line-height:1.7; }
+    .setup-intro img { display:block;width:min(100%,520px);max-height:270px;object-fit:contain;object-position:left center;margin:20px 0 -10px;filter:drop-shadow(0 18px 26px rgba(31,87,57,.12)); }
+    .admin-setup-page .auth-card { position:relative;z-index:1;padding:34px 36px 30px;background:rgba(255,255,255,.96);border:1px solid #e1eee5;border-radius:25px;box-shadow:0 22px 65px rgba(31,87,57,.12),inset 0 1px 0 #fff;backdrop-filter:blur(12px); }
+    .admin-setup-page .auth-brand { justify-content:flex-start;margin-bottom:25px; }
+    .admin-setup-page .auth-brand-text h1 { color:#173d30; }
+    .admin-setup-page .auth-brand-text p { color:#668476; }
+    .admin-setup-page .auth-card h2 { margin-bottom:13px;color:#173d30; }
+    .admin-setup-page .auth-notice { color:#315c49;background:#effaf3;border:1px solid #d6ecde;line-height:1.5; }
+    .admin-setup-page .field label { display:block;margin:0 0 6px 4px;color:#315c49;font-size:.8rem;font-weight:700; }
+    .admin-setup-page .field input { min-height:51px;padding:.78rem 1rem;background:#fff;border:1px solid #d5e5da;border-radius:13px;color:#173d30;backdrop-filter:none; }
+    .admin-setup-page .field input:not(.no-icon) { padding-left:2.8rem; }
+    .admin-setup-page .field input.no-icon { padding-left:1rem; }
+    .admin-setup-page .field input::placeholder { color:#8b9f94; }
+    .admin-setup-page .field-icon { color:#789387; }
+    .admin-setup-page .field small { display:block;margin:5px 0 0 4px;color:#71877b;line-height:1.45; }
+    .admin-setup-page .btn-primary { min-height:52px;border-radius:13px;background:linear-gradient(110deg,#19bd82,#079d6d);box-shadow:0 8px 18px rgba(0,168,121,.2); }
+    .admin-setup-page .btn-primary:hover { box-shadow:0 10px 22px rgba(0,168,121,.25); }
+    .admin-setup-page .auth-footer { margin-top:20px;color:#71877b; }
+    .admin-setup-page .auth-footer a { color:#16865f; }
+    .admin-setup-page .auth-footer a:hover { color:#075d40; }
+    .admin-setup-page .auth-credit { grid-column:2;position:relative;z-index:1;margin-top:-34px;color:#81988b; }
+    .admin-setup-page .alert-error { color:#9f2635;background:#fff0f1;border-color:#f2bdc3; }
     @keyframes adminCardIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { .auth-card { animation: none; transition: none; } }
+    @media (max-width:850px) { .admin-setup-page .auth-bg { padding:32px 20px; }.admin-setup-page .auth-card-wrap { max-width:540px;grid-template-columns:1fr;gap:25px; }.setup-intro { text-align:center;margin:0 auto; }.setup-intro .setup-kicker { margin-bottom:14px; }.setup-intro h2 { max-width:620px;margin:0 auto 12px;font-size:clamp(34px,7vw,48px);letter-spacing:-1.8px; }.setup-intro p { margin:auto;font-size:15px; }.setup-intro img { width:min(100%,380px);height:170px;margin:8px auto -6px;object-position:center; }.admin-setup-page .auth-card { width:100%; }.admin-setup-page .auth-credit { grid-column:auto;margin-top:-15px;margin-bottom:0; } }
+    @media (max-width:520px) { .admin-setup-page .auth-bg { padding:24px 15px; }.admin-setup-page .auth-card { padding:27px 22px 24px;border-radius:21px; }.admin-setup-page .auth-brand-icon { width:58px;height:58px; }.admin-setup-page .auth-brand-text h1 { font-size:1.6rem; }.admin-setup-page .auth-card-wrap>div[style*="grid-template-columns"] { grid-template-columns:1fr!important;gap:0!important; }.setup-intro h2 { font-size:34px; }.setup-intro p { font-size:14px; }.setup-intro img { height:130px; } }
   </style>
 </head>
-<body>
+<body class="<?= $no_admin ? 'admin-setup-page' : '' ?>">
 <div class="auth-bg">
 
   <div class="auth-blob auth-blob-1"></div>
@@ -175,6 +214,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </svg>
 
   <div class="auth-card-wrap">
+    <?php if ($no_admin): ?>
+    <section class="setup-intro" aria-label="DisBasura admin setup introduction">
+      <span class="setup-kicker">Community-powered waste collection</span>
+      <h2>Get your community<span>started smarter.</span></h2>
+      <p>Create the first administrator account to configure sitios, collection schedules, and the people who keep your barangay clean.</p>
+      <img src="/disbasura/assets/images/collection-hero.png" alt="DisBasura waste collection truck illustration">
+    </section>
+    <?php endif; ?>
     <div class="auth-card">
 
       <div class="auth-brand">
@@ -229,7 +276,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
       <?php else: ?>
         <h2>Log In</h2>
-        <?php if (($_GET['setup'] ?? '') === 'complete'): ?><div class="auth-notice">Admin account created successfully. Gmail ownership was verified. Sign in to continue.</div><?php endif; ?>
         <?php if($error): ?><div class="alert-error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
         <form method="POST">
           <div class="field">
@@ -256,10 +302,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
       <?php endif; ?>
 
+      <?php if (!$no_admin): ?>
       <div class="auth-footer">
         <a href="/disbasura/login.php">← Resident Login</a>
         &nbsp;·&nbsp; <a href="/disbasura/collector/login.php">Collector Login</a>
       </div>
+      <?php endif; ?>
 
     </div>
     <div class="auth-credit">UC · DisBasura Capstone Project · 2026</div>

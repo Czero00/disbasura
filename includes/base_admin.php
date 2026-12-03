@@ -41,7 +41,8 @@ function render_admin_header(string $active = '', int $unread = 0, string $title
     $db  = get_db();
     $pageCounts = [];
     try {
-        $pageCounts['requests']      = (int)$db->query("SELECT COUNT(*) FROM requests WHERE status='pending'")->fetchColumn();
+        // Only count requests forwarded by a Sitio Leader for Admin review.
+        $pageCounts['requests']      = (int)$db->query("SELECT COUNT(*) FROM requests WHERE status='leader_approved'")->fetchColumn();
         $pageCounts['disputes']      = (int)$db->query("SELECT COUNT(*) FROM disputes WHERE status='pending'")->fetchColumn();
         $pageCounts['notifications'] = $unread;
         $pageCounts['collectors']    = (int)$db->query("SELECT COUNT(*) FROM collectors WHERE status IN ('sick','unavailable')")->fetchColumn();

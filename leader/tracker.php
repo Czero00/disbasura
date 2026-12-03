@@ -52,9 +52,12 @@ function formatPHT(raw){ if(!raw) return 'unknown'; const d=new Date(raw.replace
 
 function ageLabel(seconds){seconds=Math.max(0,Number(seconds)||0);if(seconds<60)return seconds+'s ago';if(seconds<3600)return Math.floor(seconds/60)+'m ago';return Math.floor(seconds/3600)+'h ago';}
 function refreshTrucks(){
-  fetch('/disbasura/api/tracker-public.php')
-    .then(r=>r.json())
+  // This API is outside /leader/, so select the Leader's role-specific
+  // session cookie instead of the default Resident session.
+  fetch('/disbasura/api/tracker-public.php?role=leader', {cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('Tracker API returned '+r.status);return r.json();})
     .then(trucks=>{
+      if (!Array.isArray(trucks)) throw new Error(trucks.error || 'Unexpected tracker response');
       const list = document.getElementById('truckList');
       if (!trucks.length){
         list.innerHTML = '<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--text-mid)">No collectors are currently sharing their location.</div>';
@@ -78,6 +81,10 @@ function refreshTrucks(){
         if (markers[t.id]) { markers[t.id].setLatLng(latlng).bindPopup(popup); }
         else { markers[t.id] = L.marker(latlng, {icon: truckIcon}).addTo(map).bindPopup(popup); }
       });
+    })
+    .catch(error=>{
+      console.error('Could not refresh truck locations:', error);
+      document.getElementById('truckList').innerHTML = '<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--text-mid)">Could not load truck locations. Please refresh the page.</div>';
     });
 }
 refreshTrucks();

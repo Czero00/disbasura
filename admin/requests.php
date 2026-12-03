@@ -7,6 +7,9 @@ require_once __DIR__ . '/../includes/smart_dispatch.php';
 $db = get_db();
 ensure_pickup_payment_tables($db);
 $pickupPaymentSettings = get_pickup_payment_settings($db);
+if (empty($_SESSION['admin_payment_review_csrf'])) {
+    $_SESSION['admin_payment_review_csrf'] = bin2hex(random_bytes(32));
+}
 // Auto-migrate: ensure optional columns exist
 foreach ([
     "ALTER TABLE requests ADD COLUMN IF NOT EXISTS proof_photo VARCHAR(500) DEFAULT NULL",
@@ -114,6 +117,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['request_error'] = 'The collector assignment was not changed. Refresh and try again.';
             }
         }
+    } elseif (isset($_POST['reject_payment'])) {
+        $reason = trim((string)($_POST['admin_payment_note'] ?? ''));
+        $postedPaymentCsrf = (string)($_POST['admin_payment_csrf'] ?? '');
+        if (!hash_equals($_SESSION['admin_payment_review_csrf'], $postedPaymentCsrf)) {
+            $_SESSION['request_error'] = 'Your session expired. Refresh the page and try again.';
+        } elseif ($reason === '' || strlen($reason) > 500) {
+            $_SESSION['request_error'] = 'Enter a reason for rejecting the payment (up to 500 characters).';
+        } else {
+            try {
+                $db->beginTransaction();
+                $reqStmt = $db->prepare("SELECT * FROM requests WHERE id=? AND status='approved' FOR UPDATE");
+                $reqStmt->execute([$rid]);
+                $req = $reqStmt->fetch();
+                if (!$req) {
+                    $_SESSION['request_error'] = 'Only an approved, unassigned request can have its approval revoked.';
+                    $db->rollBack();
+                } else {
+                    $paymentStmt = $db->prepare('SELECT * FROM pickup_payments WHERE request_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+                    $paymentStmt->execute([$rid]);
+                    $payment = $paymentStmt->fetch();
+                    if (!$payment || $payment['status'] !== 'paid') {
+                        $_SESSION['request_error'] = 'This request has no verified payment to reject.';
+                        $db->rollBack();
+                    } else {
+                        $paymentUpdate = $db->prepare("UPDATE pickup_payments SET status='rejected',admin_note=?,reviewed_by=?,reviewed_by_role='admin',reviewed_at=NOW() WHERE id=? AND status='paid'");
+                        $paymentUpdate->execute([$reason, (int)$_SESSION['admin_id'], (int)$payment['id']]);
+                        $requestUpdate = $db->prepare("UPDATE requests SET status='rejected' WHERE id=? AND status='approved'");
+                        $requestUpdate->execute([$rid]);
+                        if ($paymentUpdate->rowCount() !== 1 || $requestUpdate->rowCount() !== 1) {
+                            throw new RuntimeException('The payment or request changed during review.');
+                        }
+                        $db->commit();
+                        $residentNotified = false;
+                        try {
+                            notify_user($db, (int)$req['resident_id'], 'Your special pickup approval was canceled because Admin could not verify the submitted payment. Reason: '.$reason, 'Special pickup approval canceled');
+                            $residentNotified = true;
+                        } catch (Throwable $notifyError) {
+                            error_log('Could not notify resident about rejected payment #'.$payment['id'].': '.$notifyError->getMessage());
+                        }
+                        try {
+                            log_activity((int)$_SESSION['admin_id'], 'Rejected Pickup Payment', 'Payment #'.$payment['id'].' for Request #'.$rid.' rejected by Admin: '.$reason, 'admin', 'pickup_payments', (int)$payment['id']);
+                        } catch (Throwable $logError) {
+                            error_log('Could not log rejected payment #'.$payment['id'].': '.$logError->getMessage());
+                        }
+                        $_SESSION['request_success'] = $residentNotified
+                            ? 'Payment rejected and special pickup approval canceled. The resident was notified.'
+                            : 'Payment rejected and approval canceled, but the resident notification could not be saved. Contact the resident directly.';
+                    }
+                }
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) $db->rollBack();
+                error_log('Admin payment rejection failed for request #'.$rid.': '.$e->getMessage());
+                $_SESSION['request_error'] = 'Could not cancel this approval. Refresh the page and try again.';
+            }
+        }
     } elseif (isset($_POST['complete'])) {
         $req = $db->query("SELECT * FROM requests WHERE id=$rid")->fetch();
         $db->prepare("UPDATE requests SET status='completed',completed_at=COALESCE(completed_at,NOW()) WHERE id=?")->execute([$rid]);
@@ -132,6 +190,7 @@ $unread = get_unread_admin_count($_SESSION['admin_id']);
 render_admin_header('requests',$unread,'Requests — DisBasura Admin');
 ?>
 <?php if (!empty($_SESSION['request_error'])): ?><div class="panel" style="margin-bottom:1rem;color:#a33"><?= e((string)$_SESSION['request_error']); unset($_SESSION['request_error']); ?></div><?php endif; ?>
+<?php if (!empty($_SESSION['request_success'])): ?><div class="panel" role="status" style="margin-bottom:1rem;color:#176b3a;background:#e9f7ef;border:1px solid #b6d9c3"><?= e((string)$_SESSION['request_success']); unset($_SESSION['request_success']); ?></div><?php endif; ?>
 <div class="page-header"><h1>Pickup Requests</h1><p>Review and manage resident pickup requests</p></div>
 <div class="filter-tabs">
   <?php foreach([''=> 'All','leader_approved'=>'Awaiting Admin','approved'=>'Approved','rejected'=>'Rejected','completed'=>'Completed','assigned'=>'Assigned'] as $v=>$lbl): ?>
@@ -173,6 +232,37 @@ render_admin_header('requests',$unread,'Requests — DisBasura Admin');
     </div>
   </div>
   <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+    <?php if($requestPayment): ?>
+    <details style="display:inline-block;max-width:100%">
+      <summary style="list-style:none;cursor:pointer;font-size:.8rem;padding:.42rem .8rem;background:#eef5ff;color:#315fa8;border:1px solid #c9d8f3;border-radius:8px;font-weight:700">View Payment</summary>
+      <div style="margin-top:.55rem;padding:.75rem;min-width:min(320px,80vw);background:#f7faff;border:1px solid #dbe5f7;border-radius:10px;font-size:.8rem;line-height:1.6">
+        <strong>Payment details</strong><br>
+        Amount: ₱<?= number_format((float)$requestPayment['amount'], 2) ?><br>
+        Method: <?= $requestPayment['method']==='qrph' ? 'QR Ph / e-wallet' : 'Cash at barangay office' ?><br>
+        Status: <?= htmlspecialchars(strtoupper((string)$requestPayment['status'])) ?><br>
+        <?php if(!empty($requestPayment['reference_number'])): ?>Reference: <?= htmlspecialchars((string)$requestPayment['reference_number']) ?><br><?php endif; ?>
+        Submitted: <?= htmlspecialchars((string)$requestPayment['created_at']) ?>
+        <?php if(!empty($requestPayment['admin_note'])): ?><br>Review note: <?= htmlspecialchars((string)$requestPayment['admin_note']) ?><?php endif; ?>
+        <?php if(!empty($requestPayment['proof_photo'])): ?>
+        <div style="margin-top:.6rem"><a href="/disbasura/uploads/<?= rawurlencode(basename((string)$requestPayment['proof_photo'])) ?>" target="_blank" rel="noopener" style="color:#315fa8;font-weight:700">Open receipt image</a>
+          <a href="/disbasura/uploads/<?= rawurlencode(basename((string)$requestPayment['proof_photo'])) ?>" target="_blank" rel="noopener"><img src="/disbasura/uploads/<?= rawurlencode(basename((string)$requestPayment['proof_photo'])) ?>" alt="Resident payment receipt" loading="lazy" style="display:block;margin-top:.5rem;width:min(100%,360px);max-height:300px;object-fit:contain;object-position:left center;border:1px solid #dbe5f7;border-radius:8px;background:#fff"></a>
+        </div>
+        <?php else: ?><br>No receipt image was attached.<?php endif; ?>
+      </div>
+    </details>
+    <?php endif; ?>
+    <?php if($r['status']==='approved' && $requestPayment && $requestPayment['status']==='paid'): ?>
+    <details style="display:inline-block;max-width:100%">
+      <summary style="list-style:none;cursor:pointer;font-size:.8rem;padding:.42rem .8rem;background:#fff3f1;color:#9e3128;border:1px solid #efc2bc;border-radius:8px;font-weight:700">Reject Payment &amp; Cancel Approval</summary>
+      <form method="POST" style="display:grid;gap:.5rem;margin-top:.55rem;padding:.75rem;min-width:min(320px,80vw);background:#fff8f7;border:1px solid #efc2bc;border-radius:10px" onsubmit="return confirm('Reject this verified payment and cancel the approved pickup request? The resident will be notified.');">
+        <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+        <input type="hidden" name="admin_payment_csrf" value="<?= e($_SESSION['admin_payment_review_csrf']) ?>">
+        <label for="payment-reject-note-<?= (int)$r['id'] ?>" style="font-size:.78rem;font-weight:700;color:#71352e">Reason (required)</label>
+        <textarea id="payment-reject-note-<?= (int)$r['id'] ?>" name="admin_payment_note" maxlength="500" required rows="3" placeholder="Explain why the payment cannot be verified" style="width:100%;padding:.55rem;border:1px solid #e6b8b2;border-radius:8px;font:inherit;font-size:.8rem;resize:vertical"></textarea>
+        <button type="submit" name="reject_payment" value="1" class="btn-reject" style="justify-self:start;font-size:.8rem;padding:.45rem .75rem">Reject Payment and Revoke Approval</button>
+      </form>
+    </details>
+    <?php endif; ?>
     <?php if($r['status']==='leader_approved'): ?>
     <form method="POST" style="display:inline"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button type="submit" name="approve" class="btn-approve" style="font-size:.8rem;padding:.4rem .9rem;<?= is_pickup_payment_required($pickupPaymentSettings) ? '' : 'background:#b7791f' ?>" title="<?= is_pickup_payment_required($pickupPaymentSettings) ? 'Approve pickup request' : 'Payment setup is required; click to open Payments' ?>">✅ Approve</button></form>
     <?php if(!is_pickup_payment_required($pickupPaymentSettings)): ?><span style="font-size:.75rem;color:#946200">Payment setup is required; clicking Approve will open Payments.</span><?php endif; ?>
