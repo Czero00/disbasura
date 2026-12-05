@@ -3,6 +3,7 @@ require_once __DIR__ . '/../middleware/resident_auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/payment_helpers.php';
 require_once __DIR__ . '/../includes/request_feedback.php';
+require_once __DIR__ . '/../includes/resident_rewards.php';
 require_once __DIR__ . '/../includes/request_dispute_helpers.php';
 require_once __DIR__ . '/../config/sms.php';
 if ($_SESSION['role'] === 'leader') { header('Location: /disbasura/leader/dashboard.php'); exit; }
@@ -87,7 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /disbasura/resident/dashboard.php'); exit;
     }
     if (isset($_POST['save_lang'])) {
-        save_preferences($uid, $prefs['dark_mode'], $_POST['language'] ?? 'en');
+        $language = $_POST['language'] ?? 'en';
+        if (!in_array($language, ['en', 'fil', 'ceb'], true)) $language = 'en';
+        save_preferences($uid, $prefs['dark_mode'], $language);
         header('Location: /disbasura/resident/dashboard.php'); exit;
     }
     if (isset($_POST['toggle_dark'])) {
@@ -95,7 +98,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /disbasura/resident/dashboard.php'); exit;
     }
     if (isset($_POST['save_prefs'])) {
-        save_preferences($uid, isset($_POST['dark_mode'])?1:0, $_POST['language']??'en');
+        $language = $_POST['language'] ?? 'en';
+        if (!in_array($language, ['en', 'fil', 'ceb'], true)) $language = 'en';
+        save_preferences($uid, isset($_POST['dark_mode'])?1:0, $language);
         header('Location: /disbasura/resident/dashboard.php'); exit;
     }
 }
@@ -160,10 +165,19 @@ $unread = get_unread_count($uid);
 $announcements = $db->prepare("SELECT * FROM announcements WHERE sitio IS NULL OR sitio=? ORDER BY created_at DESC LIMIT 5");
 $announcements->execute([$sitio]); $announcements = $announcements->fetchAll();
 
+ensure_resident_rewards_table($db);
+$rewardStmt = $db->prepare('SELECT COALESCE(SUM(points),0) FROM resident_reward_events WHERE user_id=?');
+$rewardStmt->execute([$uid]);
+$residentPoints = (int)$rewardStmt->fetchColumn();
+$residentBadge = $residentPoints >= 100 ? $lang['reward_badge_champion'] : ($residentPoints >= 30 ? $lang['reward_badge_active'] : $lang['reward_badge_starter']);
+$nextRewardGoal = $residentPoints >= 100 ? 100 : ($residentPoints >= 30 ? 100 : 30);
+$progressStart = $residentPoints >= 100 ? 100 : ($residentPoints >= 30 ? 30 : 0);
+$rewardProgress = $residentPoints >= 100 ? 100 : (int)round(min(1, max(0, ($residentPoints - $progressStart) / max(1, $nextRewardGoal - $progressStart))) * 100);
+
 $dark = $prefs['dark_mode'] ? 'dark' : '';
 ?>
 <!DOCTYPE html>
-<html lang="en" class="<?= $dark ?>">
+<html lang="<?= e(in_array(($prefs['language'] ?? 'en'), ['en', 'fil', 'ceb'], true) ? $prefs['language'] : 'en') ?>" class="<?= $dark ?>">
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png">
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>DisBasura</title>
@@ -402,6 +416,7 @@ $dark = $prefs['dark_mode'] ? 'dark' : '';
           <select name="language" onchange="this.form.submit()" class="sb-lang-select">
             <option value="en"  <?= $prefs['language']==='en' ?'selected':'' ?>>🇬🇧 EN</option>
             <option value="fil" <?= $prefs['language']==='fil'?'selected':'' ?>>🇵🇭 FIL</option>
+            <option value="ceb" <?= $prefs['language']==='ceb'?'selected':'' ?>>🇵🇭 CEB</option>
           </select>
         </form>
       </div>
@@ -416,6 +431,19 @@ $dark = $prefs['dark_mode'] ? 'dark' : '';
       <h1><?= $lang['welcome'] ?>, <?= e($_SESSION['full_name']) ?> 👋</h1>
       <p>📍 <?= e($sitio) ?></p>
     </div>
+
+    <section class="panel fade-up" aria-labelledby="participation-title" style="margin-bottom:1.25rem;border-left:4px solid #e9a51d">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <div>
+          <h2 id="participation-title" style="font-size:1rem;margin:0 0 .3rem;color:var(--text-dark)"><?= e($lang['reward_title']) ?></h2>
+          <p style="font-size:.82rem;color:var(--text-mid);margin:0"><?= e($lang['reward_badge']) ?>: <strong><?= e($residentBadge) ?></strong></p>
+        </div>
+        <div style="text-align:right"><strong style="font-size:1.5rem;color:#18804b"><?= $residentPoints ?></strong><div style="font-size:.75rem;color:var(--text-mid)"><?= e($lang['reward_points']) ?></div></div>
+      </div>
+      <div style="height:9px;margin-top:.8rem;border-radius:99px;background:#e8f1eb;overflow:hidden" role="progressbar" aria-label="<?= e($lang['reward_progress']) ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $rewardProgress ?>"><div style="height:100%;width:<?= $rewardProgress ?>%;border-radius:inherit;background:linear-gradient(90deg,#2d8653,#e9a51d);transition:width .3s"></div></div>
+      <p style="font-size:.73rem;color:var(--text-mid);margin:.4rem 0 0"><?= $residentPoints >= 100 ? e($lang['reward_max_badge']) : e(sprintf($lang['reward_next'], max(0, $nextRewardGoal - $residentPoints))) ?></p>
+      <p style="font-size:.72rem;color:var(--text-light);margin:.45rem 0 0"><?= e($lang['reward_how']) ?></p>
+    </section>
 
     <!-- Announcements -->
     <?php if($announcements): ?>

@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("INSERT INTO sitios (name,barangay_id) VALUES (?,?)")->execute([$name,$barangayId]);
                 $days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
                 foreach ($days as $d) {
-                    $db->prepare("INSERT IGNORE INTO weekly_schedule (day_name,sitio,collection_time,waste_type) VALUES (?,?,'07:00:00','Mixed')")->execute([$d,$name]);
+                    $db->prepare("INSERT IGNORE INTO weekly_schedule (day_name,sitio,collection_time,waste_type) VALUES (?,?,'07:00:00','Unsegregated')")->execute([$d,$name]);
                 }
                 $_SESSION['flash'] = "✅ Sitio '$name' added successfully!";
                 } catch (Exception $e) {

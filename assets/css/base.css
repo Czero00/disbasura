@@ -32,7 +32,7 @@
   /* Text */
   --text-dark:     #1a2e22;
   --text-mid:      #4a6358;
-  --text-light:    #8baa96;
+  --text-light:    #61786b;
 
   /* UI */
   --white:         #ffffff;
@@ -396,6 +396,84 @@ input, select, textarea { font-family: inherit; }
   margin-bottom: 1.25rem;
 }
 
+/* Readability and touch controls shared across the application. */
+html { font-size: 17px; }
+body { line-height: 1.55; }
+
+button,
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+
+button,
+[role="button"],
+.btn-primary,
+.btn-add,
+.btn-approve,
+.btn-reject,
+.btn-cancel,
+.btn-save,
+.signout-btn,
+.icon-btn,
+.notif-btn,
+.tab {
+  min-height: 44px;
+}
+
+button,
+[role="button"] { cursor: pointer; }
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: 48px;
+  color: var(--text-dark);
+}
+
+input::placeholder,
+textarea::placeholder { color: #667b70; opacity: 1; }
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green-main);
+}
+
+label { line-height: 1.45; }
+
+:focus-visible {
+  outline: 3px solid #125f40;
+  outline-offset: 3px;
+}
+
+.badge {
+  min-height: 30px;
+  padding: .3rem .7rem;
+  font-size: .82rem;
+}
+
+table th,
+table td { line-height: 1.45; }
+
+@media (max-width: 600px) {
+  html { font-size: 16px; }
+  .modal { max-height: calc(100vh - 2rem); overflow-y: auto; padding: 1.25rem; }
+  .modal-actions { flex-wrap: wrap; }
+  .modal-actions > * { min-width: min(100%, 140px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
 /* ---- Remove scrollbar ---- */
 ::-webkit-scrollbar { display: none; }
 * { -ms-overflow-style: none; scrollbar-width: none; }
@@ -600,3 +678,49 @@ html.dark th   { background: #0f2d1e !important; color: var(--text-light) !impor
 
 /* ── Unverified badge ── */
 .badge.unverified { background: #fff3e0; color: var(--orange); border: 1px solid #fdd9a0; }
+
+/* Final accessibility refinements: retain readable sizing for compact controls
+   and make common actions feel consistent across all panels. */
+.star-btn {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.4rem;
+}
+
+.btn-primary,
+.btn-add,
+.btn-approve,
+.btn-reject,
+.btn-cancel,
+.btn-save,
+.signout-btn {
+  padding: .7rem 1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.btn-primary:hover,
+.btn-add:hover,
+.btn-approve:hover,
+.btn-save:hover,
+.signout-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 69, 43, .16);
+}
+
+.collector-info > span,
+.collector-login-tag,
+.c-stat,
+.status-label,
+.status-btn,
+.avail-legend {
+  font-size: .84rem;
+  line-height: 1.45;
+}
+
+html.dark {
+  --text-mid: #b7cbbd;
+  --text-light: #a2b9a9;
+}

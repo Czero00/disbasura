@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS weekly_schedule (
     sitio           VARCHAR(255) NOT NULL,
     status          ENUM('pending','received','missed','inactive') NOT NULL DEFAULT 'pending',
     collection_time TIME NOT NULL DEFAULT '07:00:00',
-    waste_type      VARCHAR(100) NOT NULL DEFAULT 'Mixed',
+    waste_type      VARCHAR(100) NOT NULL DEFAULT 'Unsegregated',
     collector_id    INT,
     notes           TEXT,
     updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -398,9 +398,22 @@ CREATE TABLE IF NOT EXISTS sms_log (
 CREATE TABLE IF NOT EXISTS user_preferences (
     user_id    INT PRIMARY KEY,
     dark_mode  TINYINT NOT NULL DEFAULT 0,
-    language   ENUM('en','fil') NOT NULL DEFAULT 'en',
+    language   VARCHAR(8) NOT NULL DEFAULT 'en',
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+-- Resident participation points: 10 points per rating for a completed collection.
+CREATE TABLE IF NOT EXISTS resident_reward_events (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    user_id       INT NOT NULL,
+    activity_type ENUM('schedule_feedback','pickup_feedback') NOT NULL,
+    activity_id   INT NOT NULL,
+    points        SMALLINT UNSIGNED NOT NULL DEFAULT 10,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_resident_reward_activity (user_id, activity_type, activity_id),
+    INDEX idx_resident_reward_user (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ────────────────────────────────────────────────────────────
 --  PROOF PHOTOS

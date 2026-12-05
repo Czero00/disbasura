@@ -83,6 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($no_admin && isset($_POST['start_admin_setup'])) {
         $fn = trim((string)($_POST['full_name'] ?? ''));
         $un = trim((string)($_POST['username'] ?? ''));
+        if (preg_match('/^AD-/i', $un)) $un = 'AD-' . substr($un, 3);
+        elseif ($un !== '') $un = 'AD-' . $un;
         $em = normalize_contact_email((string)($_POST['email'] ?? '')) ?? '';
         $pw = (string)($_POST['password'] ?? '');
         $phone = normalize_ph_mobile((string)($_POST['phone'] ?? '')) ?? '';
@@ -90,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!hash_equals($setupCsrf, $postedCsrf)) {
             $error = 'Your setup session expired. Refresh the page and try again.';
         } elseif (!$fn || strlen($fn) > 100 || !preg_match('/^AD-[a-zA-Z0-9_]+$/', $un)) {
-            $error = 'Enter your name and an admin username beginning with AD-.';
+            $error = 'Enter your name and use letters, numbers, or underscores for the username.';
         } elseif (!$em || !preg_match('/@gmail\.com$/i', $em)) {
             $error = 'Use a valid Gmail address. We will send a code to verify that you can receive email there.';
         } elseif (!$phone) {
@@ -255,7 +257,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               <input type="text" name="full_name" placeholder="Full Name" class="no-icon" required/>
             </div>
             <div class="field" style="margin-bottom:0">
-              <input type="text" name="username" placeholder="Username (AD-rey)" class="no-icon" required/>
+              <input type="text" name="username" placeholder="Username (rey)" class="no-icon" required/>
+              <small>AD- will be added automatically.</small>
             </div>
           </div>
           <div class="field">

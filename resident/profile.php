@@ -89,7 +89,7 @@ $photo   = !empty($user['profile_photo']) ? '/disbasura/uploads/' . $user['profi
 $dark    = $prefs['dark_mode'] ? 'dark' : '';
 ?>
 <!DOCTYPE html>
-<html lang="en" class="<?= $dark ?>">
+<html lang="<?= e(in_array(($prefs['language'] ?? 'en'), ['en', 'fil', 'ceb'], true) ? $prefs['language'] : 'en') ?>" class="<?= $dark ?>">
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png">
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>DisBasura</title>

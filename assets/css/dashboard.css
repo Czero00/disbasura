@@ -1117,3 +1117,59 @@
 .leader-sidebar .sidebar-footer > .sidebar-user {
   margin-top: 1rem;
 }
+
+/* Larger navigation, labels, and actions for comfortable reading and tapping. */
+.nav-item {
+  min-height: 50px;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.sidebar-user-info strong { font-size: .98rem; }
+.sidebar-user-info span { font-size: .86rem; }
+.sidebar-brand-text span { font-size: .82rem; }
+.page-header p,
+.page-greeting p { font-size: 1rem; line-height: 1.55; }
+.stat-label { font-size: .92rem; line-height: 1.4; }
+.request-item-info span,
+.sched-info span,
+.sched-info em,
+.request-meta,
+.request-note { font-size: .9rem; line-height: 1.5; }
+.icon-btn,
+.notif-btn { width: 46px; height: 46px; }
+.leader-sidebar .signout-btn,
+.sidebar .signout-btn { min-height: 48px; font-size: .95rem; }
+
+@media (max-width: 768px) {
+  .nav-item { min-height: 52px; padding-block: .85rem; }
+  .page-content,
+  .res-main { line-height: 1.6; }
+  .panel { padding: 1.15rem; }
+  .request-card { padding: 1.1rem; }
+}
+
+/* Keep menu controls large enough to find and tap on tablets and phones. */
+.sidebar-layout-toggle,
+.mob-toggle,
+.res-ham-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel h2,
+.panel h3,
+.chart-box h2,
+.chart-box h3 { line-height: 1.35; }
+
+.panel :is(button, .btn-primary, .btn-add, .btn-approve, .btn-reject, .btn-cancel, .btn-save) {
+  min-height: 44px;
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .page-content { padding: 1.25rem !important; }
+  .stats-grid,
+  .reports-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

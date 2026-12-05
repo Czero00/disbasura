@@ -3,8 +3,9 @@ require_once __DIR__ . '/../config/session.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/request_feedback.php';
+require_once __DIR__ . '/../includes/resident_rewards.php';
 header('Content-Type: application/json');
-if (!isset($_SESSION['user_id'])) { http_response_code(403); exit; }
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'resident') { http_response_code(403); exit; }
 
 $data = json_decode(file_get_contents('php://input'), true) ?? [];
 $sid  = (int)($data['schedule_id'] ?? 0);
@@ -12,7 +13,7 @@ $rid  = (int)($data['request_id'] ?? 0);
 $rating = max(1, min(5, (int)($data['rating'] ?? 5)));
 $comment = trim((string)($data['comment'] ?? ''));
 $comment = function_exists('mb_substr') ? mb_substr($comment, 0, 2000) : substr($comment, 0, 2000);
-$uid = $_SESSION['user_id'];
+$uid = (int)$_SESSION['user_id'];
 
 $db = get_db();
 if ($rid > 0) {
@@ -26,7 +27,8 @@ if ($rid > 0) {
 
         $save = $db->prepare('INSERT INTO pickup_request_feedback (request_id,collector_id,resident_id,stars,comment) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE stars=VALUES(stars), comment=VALUES(comment), collector_id=VALUES(collector_id)');
         $save->execute([$rid, (int)$request['collector_id'], (int)$uid, $rating, $comment ?: null]);
-        echo json_encode(['ok'=>true]);
+        $pointsAwarded = award_resident_feedback_points($db, $uid, 'pickup_feedback', $rid);
+        echo json_encode(['ok'=>true, 'points_awarded'=>$pointsAwarded ? 10 : 0]);
     } catch (Throwable $e) {
         http_response_code(500);
         echo json_encode(['ok'=>false,'error'=>'Could not save this rating. Please try again.']);
@@ -38,7 +40,9 @@ if (!$sid) { echo json_encode(['ok'=>false,'error'=>'Missing schedule_id or requ
 
 $feedbackColumns = array_column($db->query('SHOW COLUMNS FROM feedback')->fetchAll(), 'Field');
 // Check schedule exists and is completed and in user's sitio
-$sched = $db->query("SELECT * FROM schedules WHERE id=$sid AND status='completed'")->fetch();
+$schedStmt = $db->prepare("SELECT id,collector_id FROM schedules WHERE id=? AND sitio=? AND status='completed' LIMIT 1");
+$schedStmt->execute([$sid, (string)($_SESSION['sitio'] ?? '')]);
+$sched = $schedStmt->fetch();
 if (!$sched) { echo json_encode(['ok'=>false,'error'=>'Schedule not found']); exit; }
 
 try {
@@ -61,7 +65,8 @@ try {
     $sql = 'INSERT INTO feedback (' . implode(',', $quotedFields) . ') VALUES (' . implode(',', array_fill(0, count($fields), '?')) . ')';
     if ($updates) $sql .= ' ON DUPLICATE KEY UPDATE ' . implode(',', $updates);
     $db->prepare($sql)->execute(array_values($feedbackData));
-    echo json_encode(['ok'=>true]);
+    $pointsAwarded = award_resident_feedback_points($db, $uid, 'schedule_feedback', $sid);
+    echo json_encode(['ok'=>true, 'points_awarded'=>$pointsAwarded ? 10 : 0]);
 } catch (Exception $e) {
     echo json_encode(['ok'=>false,'error'=>$e->getMessage()]);
 }

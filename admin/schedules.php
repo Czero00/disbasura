@@ -9,7 +9,7 @@ $collectors   = $db->query("SELECT * FROM collectors ORDER BY full_name")->fetch
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['add_schedule'])) {
         $sitio = trim($_POST['sitio'] ?? '');
-        $wasteType = trim($_POST['waste_type'] ?? 'Mixed');
+        $wasteType = trim($_POST['waste_type'] ?? 'Unsegregated');
         $collectorId = (int)($_POST['collector_id'] ?? 0) ?: null;
         $scheduleMode = $_POST['schedule_mode'] ?? 'once';
         $allowedDays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -160,7 +160,7 @@ render_admin_header('schedules',$unread,'Schedules — DisBasura Admin');
         </div>
         <p style="font-size:.78rem;color:var(--text-light);margin:-.2rem 0 1rem">A schedule will be created for each selected weekday in the chosen month.</p>
       </div>
-      <div class="field"><label>Waste Type</label><select name="waste_type"><option>Biodegradable</option><option>Non-Biodegradable</option><option>Recyclable</option><option>Mixed</option></select></div>
+      <div class="field"><label>Waste Type</label><select name="waste_type"><option>Biodegradable</option><option>Non-Biodegradable</option><option>Recyclable</option><option>Unsegregated</option></select></div>
       <div class="field"><label>Collector</label><select name="collector_id"><option value="">None</option><?php foreach($collectors as $c): ?><option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['full_name']) ?></option><?php endforeach; ?></select></div>
       <div class="modal-actions"><button type="button" class="btn-cancel" onclick="document.getElementById('addSchedModal').style.display='none'">Cancel</button><button type="submit" class="btn-save">Add Schedule</button></div>
     </form>
@@ -173,7 +173,7 @@ render_admin_header('schedules',$unread,'Schedules — DisBasura Admin');
     <form method="POST" id="editSchedForm"><input type="hidden" name="edit_schedule" value="1"><input type="hidden" name="id" id="es_id">
       <div class="field"><label>Sitio</label><select name="sitio" id="es_sitio" required><?php foreach($sitios_list as $st): ?><option><?= htmlspecialchars($st) ?></option><?php endforeach; ?></select></div>
       <div class="field"><label>Date & Time</label><input type="datetime-local" name="scheduled_at" id="es_date" required/></div>
-      <div class="field"><label>Waste Type</label><select name="waste_type" id="es_wtype"><option>Biodegradable</option><option>Non-Biodegradable</option><option>Recyclable</option><option>Mixed</option></select></div>
+      <div class="field"><label>Waste Type</label><select name="waste_type" id="es_wtype"><option>Biodegradable</option><option>Non-Biodegradable</option><option>Recyclable</option><option>Unsegregated</option></select></div>
       <div class="field"><label>Collector</label><select name="collector_id" id="es_col"><option value="">None</option><?php foreach($collectors as $c): ?><option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['full_name']) ?></option><?php endforeach; ?></select></div>
       <div class="modal-actions"><button type="button" class="btn-cancel" onclick="document.getElementById('editSchedModal').style.display='none'">Cancel</button><button type="submit" class="btn-save">Save</button></div>
     </form>
@@ -197,7 +197,7 @@ function openEditSched(id,sitio,scheduled_at,waste_type,collector_id){
   document.getElementById('es_id').value=id;
   document.getElementById('es_sitio').value=sitio;
   document.getElementById('es_date').value=scheduled_at.replace(' ','T').substring(0,16);
-  document.getElementById('es_wtype').value=waste_type;
+  document.getElementById('es_wtype').value=waste_type==='Mixed'?'Unsegregated':waste_type;
   document.getElementById('es_col').value=collector_id||'';
   document.getElementById('editSchedModal').style.display='flex';
 }

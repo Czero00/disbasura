@@ -12,7 +12,7 @@ $unread = get_unread_count($uid);
 $dark   = $prefs['dark_mode'] ? 'dark' : '';
 ?>
 <!DOCTYPE html>
-<html lang="en" class="<?= $dark ?>">
+<html lang="<?= e(in_array(($prefs['language'] ?? 'en'), ['en', 'fil', 'ceb'], true) ? $prefs['language'] : 'en') ?>" class="<?= $dark ?>">
 <head><link rel="icon" type="image/png" href="/disbasura/assets/images/disbasura-icon.png">
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>DisBasura</title>
@@ -89,7 +89,7 @@ $dark   = $prefs['dark_mode'] ? 'dark' : '';
 
   <main class="res-main">
     <div class="page-greeting" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem">
-      <div><h1>📍 <?= $lang['live_tracker'] ?></h1><p>See where collector trucks are right now</p></div>
+      <div><h1>📍 <?= $lang['live_tracker'] ?></h1><p><?= e($lang['tracker_description']) ?></p></div>
       <span style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:#7aab8a">
         <span style="width:9px;height:9px;border-radius:50%;background:#2d8653;display:inline-block;animation:pulse 1.5s infinite"></span>Auto-refreshes every 15s
       </span>

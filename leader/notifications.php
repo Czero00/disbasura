@@ -15,5 +15,5 @@ $db->prepare("UPDATE notifications SET is_read=1 WHERE user_id=?")->execute([$ui
     <div style="font-size:.88rem"><?= htmlspecialchars($n['message']) ?></div>
     <div style="font-size:.75rem;color:var(--text-light);margin-top:.3rem"><?= fmt_date($n['created_at']) ?></div>
   </div>
-  <?php endforeach; else: ?><div style="text-align:center;padding:3rem;color:var(--text-light)"><?= $leaderLanguage === 'fil' ? 'Wala pang mga abiso.' : 'No notifications yet.' ?></div><?php endif; ?>
+  <?php endforeach; else: ?><div style="text-align:center;padding:3rem;color:var(--text-light)"><?= e($leaderT['no_notifications']) ?></div><?php endif; ?>
 </div></body></html>

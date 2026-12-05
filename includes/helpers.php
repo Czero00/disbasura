@@ -212,6 +212,12 @@ function get_preferences(int $user_id): array {
 }
 
 function save_preferences(int $user_id, int $dark_mode, string $language): void {
+    static $languageColumnReady = false;
+    if (!$languageColumnReady) {
+        get_db()->exec("ALTER TABLE user_preferences MODIFY COLUMN language VARCHAR(8) NOT NULL DEFAULT 'en'");
+        $languageColumnReady = true;
+    }
+    if (!in_array($language, ['en', 'fil', 'ceb'], true)) $language = 'en';
     get_db()->prepare("INSERT INTO user_preferences (user_id,dark_mode,language) VALUES (?,?,?)
         ON DUPLICATE KEY UPDATE dark_mode=VALUES(dark_mode), language=VALUES(language), updated_at=NOW()")
         ->execute([$user_id, $dark_mode, $language]);
@@ -222,7 +228,7 @@ function get_lang(int $user_id = 0): array {
     $lang = 'en';
     if ($user_id) {
         $p = get_preferences($user_id);
-        $lang = $p['language'] ?? 'en';
+        $lang = in_array(($p['language'] ?? 'en'), ['en', 'fil', 'ceb'], true) ? $p['language'] : 'en';
     }
     $file = __DIR__.'/../lang/'.$lang.'.php';
     if (!file_exists($file)) $file = __DIR__.'/../lang/en.php';

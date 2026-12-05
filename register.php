@@ -36,8 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sitio     = trim($_POST['sitio']     ?? '');
     $barangayId = (int)($_POST['barangay_id'] ?? 0);
     $phone     = trim($_POST['phone']     ?? '');
-    // Require residents to mark their login username with the resident code.
+    // Add the resident role prefix for users, while accepting an already-prefixed name.
     if (preg_match('/^RT-/i', $username)) $username = 'RT-' . substr($username, 3);
+    elseif ($username !== '') $username = 'RT-' . $username;
 
     $validBarangayIds = array_map('intval', array_column($barangays, 'id'));
     $allowedSitios = in_array($barangayId, $validBarangayIds, true) ? get_sitios_by_barangay($barangayId) : [];
@@ -58,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (strlen($password) < 6) {
         $error = 'Password must be at least 6 characters.';
     } elseif (!preg_match('/^RT-[a-zA-Z0-9_]+$/', $username)) {
-        $error = 'Resident usernames must start with RT- (example: RT-maria).';
+        $error = 'Use letters, numbers, and underscores for your username.';
     } elseif (ctype_digit($username)) {
         $error = 'Username cannot be numbers only.';
     } else {
@@ -137,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="POST">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="field"><label>Full Name *</label><input type="text" name="full_name" placeholder="Maria Santos" value="<?= htmlspecialchars($_POST['full_name']??'') ?>" required/></div>
-        <div class="field"><label>Username * (must start with RT-)</label><input type="text" name="username" id="usernameInput" placeholder="RT-maria" value="<?= htmlspecialchars($_POST['username']??'') ?>" required autocomplete="username"/>
+        <div class="field"><label>Username *</label><input type="text" name="username" id="usernameInput" placeholder="maria" value="<?= htmlspecialchars(preg_replace('/^RT-/i', '', $_POST['username']??'')) ?>" required autocomplete="username"/><small>RT- will be added automatically to your login username.</small>
           <div id="usernameMsg" style="font-size:.72rem;margin-top:.25rem"></div>
         </div>
       </div>
@@ -207,8 +208,9 @@ document.getElementById('usernameInput').addEventListener('input', function(){
   const val = this.value.trim();
   const msg = document.getElementById('usernameMsg');
   if(!val){ msg.textContent=''; return; }
+  const checkVal = /^RT-/i.test(val) ? val : 'RT-' + val;
   usernameTimer = setTimeout(()=>{
-    fetch('/disbasura/api/check-username.php?username='+encodeURIComponent(val))
+    fetch('/disbasura/api/check-username.php?username='+encodeURIComponent(checkVal))
       .then(r=>r.json())
       .then(d=>{
         msg.textContent = d.available ? '✅ '+d.message : '❌ '+(d.error||'Taken');

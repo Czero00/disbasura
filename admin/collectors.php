@@ -15,12 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $un = trim($_POST['username'] ?? '');
         $password = $_POST['password'] ?? '';
         if (preg_match('/^CT-/i', $un)) $un = 'CT-' . substr($un, 3);
+        elseif ($un !== '') $un = 'CT-' . $un;
         if ($un === '' || $password === '') {
             $_SESSION['collector_form_error'] = 'Username and password are required for collector sign-in.';
             header('Location: /disbasura/admin/collectors.php'); exit;
         }
         if (!preg_match('/^CT-[a-zA-Z0-9_]+$/', $un)) {
-            $_SESSION['collector_form_error'] = 'Collector usernames must start with CT- (example: CT-juan).';
+            $_SESSION['collector_form_error'] = 'Use letters, numbers, and underscores for the collector username.';
             header('Location: /disbasura/admin/collectors.php'); exit;
         }
         $email = normalize_contact_email($_POST['email'] ?? '');
@@ -50,11 +51,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $newUsername = trim($_POST['username'] ?? '');
         if ($newUsername !== '') {
-            if (!preg_match('/^CT-[a-zA-Z0-9_]+$/i', $newUsername)) {
-                $_SESSION['collector_form_error'] = 'Collector usernames must start with CT- (example: CT-juan).';
+            if (preg_match('/^CT-/i', $newUsername)) $newUsername = 'CT-' . substr($newUsername, 3);
+            else $newUsername = 'CT-' . $newUsername;
+            if (!preg_match('/^CT-[a-zA-Z0-9_]+$/', $newUsername)) {
+                $_SESSION['collector_form_error'] = 'Use letters, numbers, and underscores for the collector username.';
                 header('Location: /disbasura/admin/collectors.php'); exit;
             }
-            $newUsername = 'CT-' . substr($newUsername, 3);
         }
         $db->prepare("UPDATE collectors SET full_name=?,sitio=?,email=?,phone=? WHERE id=?")
            ->execute([trim($_POST['full_name']),$_POST['sitio'],$email,$phone,$cid]);
@@ -141,7 +143,7 @@ render_admin_header('collectors',$unread,'Collectors — DisBasura Admin');
       <div class="field"><label>Email *</label><input type="email" name="email" placeholder="collector@example.com" required autocomplete="email"/></div>
       <div class="field"><label>Phone *</label><input type="tel" name="phone" placeholder="09XXXXXXXXX or +639XXXXXXXXX" inputmode="tel" oninput="this.value=this.value.replace(/[^0-9+() .-]/g,'')" required autocomplete="tel"/></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
-      <div class="field"><label>Username * (must start with CT-)</label><input type="text" name="username" placeholder="CT-juan" autocomplete="username" required/></div>
+      <div class="field"><label>Username *</label><input type="text" name="username" placeholder="juan" autocomplete="username" required/><small>CT- will be added automatically.</small></div>
       <div class="field"><label>Password *</label><input type="password" name="password" autocomplete="new-password" required/></div>
       <div class="modal-actions"><button type="button" class="btn-cancel" onclick="document.getElementById('addColModal').style.display='none'">Cancel</button><button type="submit" class="btn-save">Add Collector</button></div>
     </form>
@@ -157,7 +159,7 @@ render_admin_header('collectors',$unread,'Collectors — DisBasura Admin');
       <div class="field"><label>Email *</label><input type="email" name="email" id="ec_email" required autocomplete="email"/></div>
       <div class="field"><label>Phone *</label><input type="tel" name="phone" id="ec_phone" inputmode="tel" oninput="this.value=this.value.replace(/[^0-9+() .-]/g,'')" required autocomplete="tel"/></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0">
-      <div class="field"><label>New Username (must start with CT-)</label><input type="text" name="username" id="ec_username" autocomplete="off" placeholder="Leave blank to keep current"/></div>
+      <div class="field"><label>New Username</label><input type="text" name="username" id="ec_username" autocomplete="off" placeholder="Leave blank to keep current"/><small>CT- will be added automatically.</small></div>
       <div class="field"><label>New Password</label><input type="password" name="password" id="ec_pw" autocomplete="new-password" placeholder="Leave blank to keep current"/></div>
       <div class="modal-actions"><button type="button" class="btn-cancel" onclick="document.getElementById('editColModal').style.display='none'">Cancel</button><button type="submit" class="btn-save">Save Changes</button></div>
     </form>

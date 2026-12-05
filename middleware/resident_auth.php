@@ -8,7 +8,9 @@ require_once __DIR__ . '/../config/db.php';
 // the resident cookie. Also enforce the matching role so the two areas cannot
 // be crossed by reusing a URL.
 $path = $_SERVER['SCRIPT_NAME'] ?? '';
-$expectedRole = strpos($path, '/leader/') !== false ? 'leader' : 'resident';
+$normalizedPath = str_replace('\\', '/', $path);
+$isLeaderPreferencesApi = strpos($normalizedPath, '/api/leader-preferences.php') !== false;
+$expectedRole = (strpos($normalizedPath, '/leader/') !== false || $isLeaderPreferencesApi) ? 'leader' : 'resident';
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== $expectedRole) {
     $_SESSION = [];
     session_destroy();

@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $day     = $_POST['day_name'] ?? '';
         $status  = $_POST['status'] ?? 'pending';
         $ctime   = $_POST['collection_time'] ?? '07:00';
-        $wtype   = $_POST['waste_type'] ?? 'Mixed';
+        $wtype   = $_POST['waste_type'] ?? 'Unsegregated';
         $col_id  = $_POST['collector_id'] ?: null;
         $db->prepare("UPDATE weekly_schedule SET status=?,collection_time=?,waste_type=?,collector_id=?,updated_at=? WHERE day_name=? AND sitio=?")
            ->execute([$status,$ctime,$wtype,$col_id,now_pht(),$day,$sitio]);
@@ -68,7 +68,7 @@ render_admin_header('dashboard', $unread, 'Dashboard — DisBasura Admin');
         $is_today = ($day === $today_day);
         $sitio_label = strpos($sitio,' - ') !== false ? explode(' - ',$sitio)[1] : $sitio;
         $ctime  = $info['collection_time'] ?? '07:00';
-        $wtype  = $info['waste_type'] ?? 'Mixed';
+        $wtype  = $info['waste_type'] ?? 'Unsegregated';
         $col_id = $info['collector_id'] ?? '';
         $col_name = $info['collector_name'] ?? '';
     ?>
@@ -118,7 +118,7 @@ render_admin_header('dashboard', $unread, 'Dashboard — DisBasura Admin');
         <div class="field"><label>Collection Time</label><input type="time" name="collection_time" id="edit_time" required/></div>
         <div class="field"><label>Waste Type</label>
           <select name="waste_type" id="edit_waste_type">
-            <?php foreach(['Biodegradable','Non-Biodegradable','Recyclable','Mixed'] as $wt): ?>
+            <?php foreach(['Biodegradable','Non-Biodegradable','Recyclable','Unsegregated'] as $wt): ?>
             <option><?= $wt ?></option>
             <?php endforeach; ?>
           </select>
@@ -191,7 +191,7 @@ function openSchedEdit(sitio,day,status,time,wasteType,collectorId){
   document.getElementById('edit_day_val').value=day;
   document.getElementById('schedEditTitle').textContent='✏️ '+sitio.split(' - ').pop()+' — '+day;
   document.getElementById('edit_time').value=time||'07:00';
-  document.getElementById('edit_waste_type').value=wasteType||'Mixed';
+  document.getElementById('edit_waste_type').value=wasteType==='Mixed'?'Unsegregated':(wasteType||'Unsegregated');
   document.getElementById('edit_collector_id').value=collectorId||'';
   ['received','missed','pending'].forEach(v=>{
     const r=document.getElementById('sr_'+v);
